@@ -1,0 +1,43 @@
+# Cilium — 클러스터 네트워크(CNI)
+#
+# 🚨 자동 sync 를 켜지 않았다. 잘못 바뀌면 ArgoCD 를 포함한 모든 파드의 통신이 끊겨 스스로 복구하지 못한다
+#    바꿀 때는 ArgoCD 화면에서 diff 를 확인하고 직접 Sync 를 누른다
+#
+# finalizer 없음: 이 파일을 지워도 Cilium 은 그대로 남는다
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cilium
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://helm.cilium.io
+      chart: cilium
+      targetRevision: "1.20.4"
+      helm:
+        releaseName: cilium
+        valueFiles:
+          - $values/kubernetes/cilium/values.yaml
+    - repoURL: https://github.com/azbayor2/home-k8s.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  # 차트가 렌더링할 때마다 인증서를 새로 만든다 — 클러스터에 있는 것을 그대로 쓴다
+  ignoreDifferences:
+    - kind: Secret
+      name: cilium-ca
+      namespace: kube-system
+      jsonPointers:
+        - /data
+    - kind: Secret
+      name: hubble-server-certs
+      namespace: kube-system
+      jsonPointers:
+        - /data
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true

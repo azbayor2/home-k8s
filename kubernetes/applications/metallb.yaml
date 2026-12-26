@@ -1,0 +1,32 @@
+# MetalLB — LoadBalancer Service 에 집 내부망 IP 를 나눠 준다
+# IP 대역 설정은 ../metallb-config (applications/metallb-config.yaml)
+#
+# finalizer 없음: 이 파일을 지워도 MetalLB 는 그대로 남는다
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: metallb
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://metallb.github.io/metallb
+      chart: metallb
+      targetRevision: "0.16.2"
+      helm:
+        releaseName: metallb
+        valueFiles:
+          - $values/kubernetes/metallb/values.yaml
+    - repoURL: https://github.com/azbayor2/home-k8s.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: metallb-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

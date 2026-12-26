@@ -1,0 +1,6 @@
+# L2 모드만 쓰므로 BGP 용 FRR 은 끈다
+frrk8s:
+  enabled: false
+speaker:
+  frr:
+    enabled: false

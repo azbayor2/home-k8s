@@ -1,0 +1,32 @@
+# ArgoCD 자신 — 처음에는 helm 으로 설치하고, 그 뒤로는 이 Application 이 관리한다
+# releaseName · 차트 버전은 README 의 설치 명령과 같아야 한다 (다르면 리소스가 두 벌 생긴다)
+#
+# finalizer 없음: 이 파일을 지워도 ArgoCD 는 그대로 남는다
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argo-cd
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://argoproj.github.io/argo-helm
+      chart: argo-cd
+      targetRevision: "10.20.14"
+      helm:
+        releaseName: argo-cd
+        valueFiles:
+          - $values/kubernetes/argocd/values.yaml
+    - repoURL: https://github.com/azbayor2/home-k8s.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

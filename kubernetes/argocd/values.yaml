@@ -1,0 +1,23 @@
+# 집 내부망 전용 주소 — 내부 DNS(또는 /etc/hosts)에서 192.168.10.210(Traefik)을 가리켜야 한다
+global:
+  domain: argocd.home.arpa
+
+configs:
+  params:
+    # TLS 는 Traefik 이 처리하고, Traefik → ArgoCD 구간은 HTTP 로 받는다
+    server.insecure: true
+
+server:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    annotations:
+      # 443 으로만 연다. 인증서는 Traefik 기본(자체 서명) 인증서라 브라우저 경고가 뜬다
+      traefik.ingress.kubernetes.io/router.entrypoints: websecure
+      traefik.ingress.kubernetes.io/router.tls: "true"
+
+# 쓰지 않는 기능은 끈다 — SSO(dex), 알림
+dex:
+  enabled: false
+notifications:
+  enabled: false

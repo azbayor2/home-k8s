@@ -1,0 +1,10 @@
+# kube-proxy 를 그대로 쓴다 (Cilium 이 대체하지 않는다)
+kubeProxyReplacement: false
+ipam:
+  mode: cluster-pool
+  operator:
+    clusterPoolIPv4PodCIDRList:
+      - 10.244.0.0/16
+# 노드가 1대라 1개만 띄운다
+operator:
+  replicas: 1

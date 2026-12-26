@@ -1,0 +1,26 @@
+# MetalLB 가 나눠 줄 IP 대역 — ../metallb-config 폴더의 일반 yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: metallb-config
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/azbayor2/home-k8s.git
+    targetRevision: main
+    path: kubernetes/metallb-config
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: metallb-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # 클러스터를 새로 만들 때 metallb 의 CRD · webhook 이 뜰 때까지 다시 시도한다
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

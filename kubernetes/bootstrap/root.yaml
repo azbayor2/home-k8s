@@ -1,0 +1,22 @@
+# app-of-apps 의 시작점 — ../applications 폴더를 감시한다
+# 처음 한 번만 직접 적용한다 (README 「처음 한 번 하는 일」)
+#
+# finalizer 를 두지 않는다: root 를 지워도 하위 Application 이 연쇄로 지워지지 않게 한다
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/azbayor2/home-k8s.git
+    targetRevision: main
+    path: kubernetes/applications
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

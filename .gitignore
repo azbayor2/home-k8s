@@ -1,0 +1,13 @@
+# OS
+.DS_Store
+
+# 자격 증명 — 절대 커밋하지 않는다
+*kubeconfig*
+*.pem
+*.key
+
+# 평문 Secret
+kubernetes/**/secrets/plain/
+
+# sealed-secrets 개인키 백업
+*sealed-secrets-key*

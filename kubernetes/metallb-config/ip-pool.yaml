@@ -1,0 +1,21 @@
+# 공유기 DHCP 범위와 겹치면 안 된다
+# 192.168.10.210 은 Traefik 이 고정으로 쓴다 (../traefik/values.yaml)
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: home-pool
+  namespace: metallb-system
+spec:
+  addresses:
+    - 192.168.10.210-192.168.10.219
+  autoAssign: true
+  avoidBuggyIPs: false
+---
+apiVersion: metallb.io/v1beta1
+kind: L2Advertisement
+metadata:
+  name: home-l2
+  namespace: metallb-system
+spec:
+  ipAddressPools:
+    - home-pool

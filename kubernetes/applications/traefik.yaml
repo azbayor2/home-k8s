@@ -1,0 +1,31 @@
+# Traefik — 클러스터의 HTTP(S) 진입점 (Ingress 컨트롤러, 192.168.10.210)
+#
+# finalizer 없음: 이 파일을 지워도 Traefik 은 그대로 남는다
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: traefik
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://traefik.github.io/charts
+      chart: traefik
+      targetRevision: "42.3.1"
+      helm:
+        releaseName: traefik
+        valueFiles:
+          - $values/kubernetes/traefik/values.yaml
+    - repoURL: https://github.com/azbayor2/home-k8s.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: traefik
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
