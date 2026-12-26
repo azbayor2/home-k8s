@@ -1,0 +1,32 @@
+# local-path-provisioner — PVC 를 만들면 서버 디스크(/opt/local-path-provisioner)에 폴더를 만들어 준다
+#
+# 백업 기능은 없다. 디스크가 고장 나면 데이터도 사라진다
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: local-path-provisioner
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/rancher/local-path-provisioner.git
+    targetRevision: v0.0.39
+    path: deploy/chart/local-path-provisioner
+    helm:
+      releaseName: local-path-provisioner
+      valuesObject:
+        helperImage:
+          tag: "1.37"
+        storageClass:
+          defaultClass: true
+          # PVC 를 지워도 디스크의 데이터는 남긴다 (필요 없으면 PV 와 폴더를 직접 지운다)
+          reclaimPolicy: Retain
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: local-path-storage
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

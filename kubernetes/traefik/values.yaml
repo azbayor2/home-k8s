@@ -7,3 +7,25 @@ service:
     metallb.io/loadBalancerIPs: 192.168.10.210
   spec:
     type: LoadBalancer
+
+# 입구를 둘로 나눈다
+#   web · websecure (80 · 443)  집 안에서만 — ArgoCD 등
+#   public (9443)               인터넷 공개용 — 공유기에서 외부 443 → 192.168.10.210:9443 으로 넘긴다
+#
+# 🚨 공유기에서 192.168.10.210:443 으로 넘기지 않는다 — ArgoCD 까지 인터넷에 열린다
+# asDefault: entrypoints 를 적지 않은 Ingress 는 집 안에서만 열리게 한다
+#            (아무 데도 켜지 않으면 public 을 포함한 모든 입구에 열린다)
+ports:
+  web:
+    asDefault: true
+  websecure:
+    asDefault: true
+  public:
+    port: 9443
+    exposedPort: 9443
+    protocol: TCP
+    expose:
+      default: true
+    http:
+      tls:
+        enabled: true

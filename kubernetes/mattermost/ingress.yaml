@@ -1,0 +1,27 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mattermost
+  namespace: mattermost
+  annotations:
+    # public = 공유기가 외부 443 을 넘겨 주는 입구 (../traefik/values.yaml), websecure = 집 안에서만
+    traefik.ingress.kubernetes.io/router.entrypoints: public,websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - infras.rokafcoding.com
+      secretName: mattermost-tls
+  rules:
+    - host: infras.rokafcoding.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: mattermost
+                port:
+                  name: http

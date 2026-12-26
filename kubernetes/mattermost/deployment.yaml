@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mattermost
+  namespace: mattermost
+spec:
+  # 🚨 데이터를 옮기기 전에는 0 — 먼저 뜨면 빈 DB 에 새로 설치해 버린다. 다 옮긴 뒤 1 로 바꾼다 (README)
+  # 1 보다 크게 하지 않는다 (여러 대 구성은 유료 라이선스가 필요하다)
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mattermost
+  template:
+    metadata:
+      labels:
+        app: mattermost
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      initContainers:
+        # 서버 디스크의 폴더는 root 소유로 생긴다 — Mattermost(uid 2000)가 쓸 수 있게 바꾼다
+        - name: prepare-volume
+          image: busybox:1.37
+          command:
+            - sh
+            - -ec
+            - |
+              cd /volume
+              mkdir -p config data logs plugins client-plugins bleve-indexes
+              chown -R 2000:2000 .
+          volumeMounts:
+            - name: data
+              mountPath: /volume
+      containers:
+        - name: mattermost
+          image: mattermost/mattermost-enterprise-edition:11.7.0
+          ports:
+            - name: http
+              containerPort: 8065
+          env:
+            - name: TZ
+              value: Asia/Seoul
+            - name: MM_SERVICESETTINGS_SITEURL
+              value: https://infras.rokafcoding.com
+            - name: MM_BLEVESETTINGS_INDEXDIR
+              value: /mattermost/bleve-indexes
+            - name: MM_SQLSETTINGS_DRIVERNAME
+              value: postgres
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mattermost-db
+                  key: password
+            # 비밀번호가 주소에 들어가므로 영문 · 숫자만 쓴다
+            - name: MM_SQLSETTINGS_DATASOURCE
+              value: postgres://mmuser:$(DB_PASSWORD)@postgres:5432/mattermost?sslmode=disable&connect_timeout=10
+          startupProbe:
+            httpGet:
+              path: /api/v4/system/ping
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /api/v4/system/ping
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/v4/system/ping
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 3Gi
+          volumeMounts:
+            - { name: data, mountPath: /mattermost/config, subPath: config }
+            - { name: data, mountPath: /mattermost/data, subPath: data }
+            - { name: data, mountPath: /mattermost/logs, subPath: logs }
+            - { name: data, mountPath: /mattermost/plugins, subPath: plugins }
+            - { name: data, mountPath: /mattermost/client/plugins, subPath: client-plugins }
+            - { name: data, mountPath: /mattermost/bleve-indexes, subPath: bleve-indexes }
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mattermost

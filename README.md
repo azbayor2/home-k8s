@@ -8,7 +8,9 @@
 ## 구조
 
 ```
-집 내부망 → 192.168.10.210 (MetalLB) → Traefik → Ingress → Service → Pod
+집 내부망 → 192.168.10.210:80·443 ─┐
+                                   ├→ Traefik → Ingress → Service → Pod
+인터넷 → 공유기 443 → …210:9443 ───┘  (public 입구를 켠 Ingress 만)
 
 bootstrap/root.yaml → applications/*.yaml → 각 폴더의 values · yaml
 ```
@@ -22,9 +24,11 @@ bootstrap/root.yaml → applications/*.yaml → 각 폴더의 values · yaml
 | `metallb/` | LoadBalancer IP 할당 | helm values | O |
 | `metallb-config/` | 나눠 줄 IP 대역 `192.168.10.210-219` | yaml | O |
 | `traefik/` | HTTP(S) 진입점 | helm values | O |
+| `cert-manager/` `certificates/` | 인증서 발급 (Let's Encrypt, Cloudflare DNS-01) | helm values · yaml | O |
+| `postgres/` `mattermost/` | Mattermost — [`mattermost/README.md`](kubernetes/mattermost/README.md) | yaml | O |
 | `secrets/` | 봉인한 비밀값 (SealedSecret) — [`secrets/README.md`](kubernetes/secrets/README.md) | yaml | O |
 
-metrics-server · sealed-secrets 는 설정이 거의 없어 폴더 없이 `applications/` 의 파일만 있다.
+metrics-server · sealed-secrets · local-path-provisioner 는 설정이 거의 없어 폴더 없이 `applications/` 의 파일만 있다.
 
 ## 처음 한 번 하는 일
 
@@ -68,6 +72,8 @@ DNS 없이 보려면: `kubectl -n argocd port-forward svc/argo-cd-argocd-server 
 1. `kubernetes/<앱>/` 에 yaml(또는 helm `values.yaml`)을 둔다
 2. `kubernetes/applications/<앱>.yaml` 을 만든다 — 일반 yaml 은 `metallb-config.yaml`, helm 차트는 `traefik.yaml` 을 본뜬다
 3. `main` 에 push 한다
+
+Ingress 는 기본으로 집 안에서만 열린다. 인터넷에 공개할 때만 `mattermost/ingress.yaml` 처럼 `router.entrypoints` 에 `public` 을 넣는다.
 
 ## 알아둘 것
 

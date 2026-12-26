@@ -1,0 +1,30 @@
+# cert-manager — 인증서를 발급받아 Secret 으로 넣어 주고, 만료 전에 갱신한다
+# 설정 값은 ../cert-manager/values.yaml, 발급처는 ../certificates (applications/certificates.yaml)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://charts.jetstack.io
+      chart: cert-manager
+      targetRevision: v1.21.4
+      helm:
+        releaseName: cert-manager
+        valueFiles:
+          - $values/kubernetes/cert-manager/values.yaml
+    - repoURL: https://github.com/azbayor2/home-k8s.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

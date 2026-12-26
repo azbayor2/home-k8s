@@ -1,0 +1,14 @@
+# 첨부파일 · 플러그인 · config.json — 이 파일을 지워도 ArgoCD 가 PVC 를 지우지 않게 한다
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mattermost
+  namespace: mattermost
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 20Gi
