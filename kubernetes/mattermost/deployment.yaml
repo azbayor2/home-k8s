@@ -4,9 +4,8 @@ metadata:
   name: mattermost
   namespace: mattermost
 spec:
-  # 🚨 데이터를 옮기기 전에는 0 — 먼저 뜨면 빈 DB 에 새로 설치해 버린다. 다 옮긴 뒤 1 로 바꾼다 (README)
   # 1 보다 크게 하지 않는다 (여러 대 구성은 유료 라이선스가 필요하다)
-  replicas: 0
+  replicas: 1
   strategy:
     type: Recreate
   selector:
